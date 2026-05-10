@@ -1,0 +1,33 @@
+cat > ~/devops-sandbox/.github/workflows/ci.yml << 'EOF'
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts
+        run: find platform/ -name "*.sh" -exec bash -n {} \; && echo "All scripts OK"
+      - name: Validate Python syntax
+        run: |
+          python3 -m py_compile platform/api.py && echo "api.py OK"
+          python3 -m py_compile monitor/health_poller.py && echo "health_poller.py OK"
+
+  build:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build demo app image
+        run: docker build -t sandbox-demo-app ./demo-app
+      - name: Build API image
+        run: docker build -t sandbox-api -f platform/Dockerfile.api ./platform
+      - name: Build monitor image
+        run: docker build -t sandbox-monitor -f monitor/Dockerfile.monitor ./monitor
+EOF

@@ -1,0 +1,49 @@
+networks:
+  sandbox-platform:
+    name: sandbox-platform
+    driver: bridge
+
+services:
+  api:
+    build:
+      context: ./platform
+      dockerfile: Dockerfile.api
+    container_name: sandbox-api
+    restart: unless-stopped
+    networks: [sandbox-platform]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./platform:/app/platform:ro
+      - ./envs:/app/envs
+      - ./logs:/app/logs
+      - ./nginx/conf.d:/app/nginx/conf.d
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  nginx:
+    image: nginx:alpine
+    container_name: sandbox-nginx
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks: [sandbox-platform]
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+
+  monitor:
+    build:
+      context: ./monitor
+      dockerfile: Dockerfile.monitor
+    container_name: sandbox-monitor
+    restart: unless-stopped
+    networks: [sandbox-platform]
+    volumes:
+      - ./envs:/app/envs:ro
+      - ./logs:/app/logs
+    environment:
+      - PYTHONUNBUFFERED=1

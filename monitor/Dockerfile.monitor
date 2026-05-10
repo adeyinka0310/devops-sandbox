@@ -1,0 +1,6 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY health_poller.py /app/monitor/health_poller.py
+ENV BASE_DIR=/app
+ENV PYTHONPATH=/app
+CMD ["python", "-u", "/app/monitor/health_poller.py"]

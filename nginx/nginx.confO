@@ -1,0 +1,44 @@
+cat > ~/devops-sandbox/nginx/nginx.conf << 'EOF'
+user  nginx;
+worker_processes  auto;
+error_log  /var/log/nginx/error.log warn;
+pid        /var/run/nginx.pid;
+
+events { worker_connections 1024; }
+
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+    sendfile on;
+    keepalive_timeout 65;
+    gzip on;
+
+    upstream sandbox_api {
+        server sandbox-api:8000;
+    }
+
+    server {
+        listen 80 default_server;
+        server_name _;
+
+        location /api/ {
+            rewrite ^/api/(.*) /$1 break;
+            proxy_pass http://sandbox_api;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+
+        location /nginx-health {
+            return 200 '{"status":"ok","service":"sandbox-nginx"}';
+            add_header Content-Type application/json;
+        }
+
+        location / {
+            return 200 '{"message":"DevOps Sandbox Router","status":"running"}';
+            add_header Content-Type application/json;
+        }
+    }
+
+    include /etc/nginx/conf.d/*.conf;
+}
+EOF
